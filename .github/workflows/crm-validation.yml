@@ -72,6 +72,16 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:4317
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:4318
           "$RUNNER_TEMP/crm-browser/bin/python" scripts/check_test_time_bar.py http://127.0.0.1:4317 http://127.0.0.1:4318
+      - name: Validar telas corporativas em desktop e celular
+        env:
+          VITE_SUPABASE_URL: 'https://corporate.example'
+          VITE_SUPABASE_ANON_KEY: 'nonsecret-browser-fixture'
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4319 > "$RUNNER_TEMP/crm-corporate.log" 2>&1 &
+          corporate_pid=$!
+          trap 'kill "$corporate_pid" || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:4319
+          "$RUNNER_TEMP/crm-browser/bin/python" scripts/check_corporate_ui.py http://127.0.0.1:4319
       - uses: actions/upload-artifact@v4
         if: always()
         with:

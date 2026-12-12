@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { corporateApi, corporateClient } from './api';
 import CorporateWorkspace from './CorporateWorkspace';
 import type { Profile } from './domain';
 import './corporate.css';
 
 export default function CorporateModule() {
+  const logoutVersion=useRef(0);
   const [profile,setProfile]=useState<Profile|null>(null);const [email,setEmail]=useState('');const [password,setPassword]=useState('');
   const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [ready,setReady]=useState(false);
   const [invitation,setInvitation]=useState(()=>new URLSearchParams(window.location.hash.slice(1)).get('type')==='invite');
@@ -21,20 +22,21 @@ export default function CorporateModule() {
       };
       subscription=client.auth.onAuthStateChange(event=>{
         version++;clearTimeout(timer);
-        if(event==='SIGNED_OUT'){setProfile(null);setPassword('');setInvitation(false);}
+        if(event==='SIGNED_OUT'){logoutVersion.current++;setReady(true);setProfile(null);setPassword('');setInvitation(false);}
         else {clearTimeout(timer);timer=setTimeout(()=>void refresh(),0);}
       }).data.subscription;
       void refresh();
     }catch(e){setMessage(e instanceof Error?e.message:'Conexão não configurada.');setReady(true);}
     return()=>{live=false;subscription?.unsubscribe();clearTimeout(timer);};
   },[]);
-  async function signOut(){setProfile(null);setPassword('');setInvitation(false);try{await corporateClient().auth.signOut({scope:'local'});}catch{setMessage('Sessão local encerrada.');}}
-  async function submit(e: FormEvent){e.preventDefault();if(busy)return;setBusy(true);setMessage('');
+  async function signOut(){logoutVersion.current++;setProfile(null);setPassword('');setInvitation(false);try{await corporateClient().auth.signOut({scope:'local'});}catch{setMessage('Sessão local encerrada.');}}
+  async function submit(e: FormEvent){e.preventDefault();if(busy)return;setBusy(true);setMessage('');const generation=logoutVersion.current;
     try{
       const client=corporateClient();
       const result=invitation?await client.auth.updateUser({password}):await client.auth.signInWithPassword({email:email.trim(),password});
       if(result.error)throw new Error(invitation?'Não foi possível definir a senha. Confira os requisitos do Supabase.':'E-mail ou senha inválidos.');
-      setProfile(await corporateApi.me());setInvitation(false);
+      const next=await corporateApi.me();if(generation!==logoutVersion.current)return;
+      setProfile(next);setInvitation(false);
       window.history.replaceState(null,'',window.location.pathname);
     }catch(e){setProfile(null);setMessage(e instanceof Error?e.message:'Não foi possível entrar.');}
     finally{setPassword('');setBusy(false);}

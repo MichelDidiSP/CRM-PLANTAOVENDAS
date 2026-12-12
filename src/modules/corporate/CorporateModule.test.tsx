@@ -39,3 +39,9 @@ it('resposta pendente de perfil não restaura sessão encerrada',async()=>{
  await settle(()=>root.render(<CorporateModule/>));await settle(()=>event('SIGNED_OUT'));await settle(()=>resolve(profile));
  expect(div.textContent).not.toContain('Admin autenticado');
 });
+it('login pendente não restaura sessão após evento de saída',async()=>{
+ let resolve!:(p:unknown)=>void;m.me.mockReturnValue(new Promise(r=>{resolve=r;}));
+ await settle(()=>root.render(<CorporateModule/>));await value('email','admin@example.com');await value('password','senha');await submit();
+ await settle(()=>event('SIGNED_OUT'));await settle(()=>resolve(profile));
+ expect(div.textContent).not.toContain('Admin autenticado');expect(div.querySelector('fieldset')!.disabled).toBe(false);
+});

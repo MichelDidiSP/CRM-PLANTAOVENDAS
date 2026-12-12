@@ -98,6 +98,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE actor crm_private.user_profiles; actor_id uuid := auth.uid(); changed_id uuid;
 BEGIN
  SELECT * INTO actor FROM crm_private.user_profiles WHERE auth_user_id = actor_id;
+ IF TG_TABLE_NAME='user_profiles' AND TG_OP IN ('UPDATE','DELETE') THEN
+   IF OLD.auth_user_id=actor_id THEN actor.role := OLD.role; END IF;
+ END IF;
  actor.auth_user_id := actor_id; actor.role := coalesce(actor.role,'administracao_banco');
  changed_id := CASE WHEN TG_OP='DELETE' THEN OLD.id ELSE NEW.id END;
  PERFORM crm_private.corporate_log(actor,lower(TG_OP),TG_TABLE_NAME,changed_id::text,
@@ -112,7 +115,11 @@ CREATE TRIGGER profiles_audit AFTER INSERT OR UPDATE OR DELETE ON crm_private.us
 CREATE FUNCTION public.corporate_me() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE p crm_private.user_profiles;
-BEGIN p := crm_private.corporate_actor(auth.uid()); RETURN to_jsonb(p); END;
+BEGIN
+ p := crm_private.corporate_actor(auth.uid());
+ PERFORM crm_private.corporate_log(p,'consulta_perfil_proprio','user_profiles',p.id::text);
+ RETURN to_jsonb(p);
+END;
 $$;
 CREATE FUNCTION public.corporate_get_developer() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
@@ -175,7 +182,9 @@ BEGIN
    IF old_user.auth_user_id IS NOT NULL AND lower(trim(u.email)) <> old_user.email THEN RAISE EXCEPTION 'E-mail vinculado ao Auth não pode ser alterado neste cadastro.'; END IF;
    IF old_user.role = 'admin_sistema' AND old_user.status = 'ativo' AND
      (u.role <> 'admin_sistema' OR coalesce(u.status,'ativo') <> 'ativo') AND NOT EXISTS (
-       SELECT 1 FROM crm_private.user_profiles WHERE id <> u.id AND role='admin_sistema' AND status='ativo' AND auth_user_id IS NOT NULL
+       SELECT 1 FROM crm_private.user_profiles other JOIN auth.users identity ON identity.id=other.auth_user_id
+       WHERE other.id <> u.id AND other.role='admin_sistema' AND other.status='ativo'
+         AND identity.email_confirmed_at IS NOT NULL AND lower(identity.email)=other.email
      ) THEN RAISE EXCEPTION 'Mantenha ao menos um administrador ativo com acesso confirmado.'; END IF;
  END IF;
  SELECT id INTO linked FROM auth.users WHERE lower(email)=lower(trim(u.email)) AND email_confirmed_at IS NOT NULL;
