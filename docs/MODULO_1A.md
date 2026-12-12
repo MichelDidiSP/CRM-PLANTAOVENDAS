@@ -77,6 +77,7 @@ $$;
 - `npm run typecheck` e `npm run build`.
 - `deno check supabase/functions/corporate-access/index.ts` no CI.
 - `supabase/tests/corporate_module_1a.sql` no PostgreSQL com `pg-safeupdate` real: RBAC, vinculação, unicidade, último administrador, máscara, privilégios, auditoria imutável, limite de tentativas e revelação pelo canal de serviço.
+- O CI ignora os rascunhos duplicados e a segunda exportação Bolt de `2026112119*`, cujo conteúdo já foi aplicado pelas migrações anteriores. Os arquivos históricos permanecem intactos.
 - As verificações anteriores de Chromium e PostgreSQL continuam no mesmo workflow. Nenhum teste anterior ou motor congelado foi alterado.
 
 Referências de implementação: [getUser](https://supabase.com/docs/reference/javascript/auth-getuser), [signInWithPassword](https://supabase.com/docs/reference/javascript/auth-signinwithpassword), [inviteUserByEmail](https://supabase.com/docs/reference/javascript/auth-admin-inviteuserbyemail).

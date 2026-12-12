@@ -9,16 +9,18 @@ export default function CorporateModule() {
   const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [ready,setReady]=useState(false);
   const [invitation,setInvitation]=useState(()=>new URLSearchParams(window.location.hash.slice(1)).get('type')==='invite');
   useEffect(()=>{
-    let live=true; let subscription: {unsubscribe:()=>void}|undefined; let timer: ReturnType<typeof setTimeout>|undefined;
+    let live=true; let version=0; let subscription: {unsubscribe:()=>void}|undefined; let timer: ReturnType<typeof setTimeout>|undefined;
     try {
       const client=corporateClient();
       const refresh=async()=>{
-        try{const {data}=await client.auth.getSession();if(!live)return;
+        const current=version;
+        try{const {data}=await client.auth.getSession();if(!live||current!==version)return;
           if(!data.session){setProfile(null);setReady(true);return;}
-          const next=await corporateApi.me();if(live){setProfile(next);setReady(true);}
-        }catch(e){if(live){setProfile(null);setReady(true);setMessage(e instanceof Error?e.message:'Acesso não autorizado.');}}
+          const next=await corporateApi.me();if(live&&current===version){setProfile(next);setReady(true);}
+        }catch(e){if(live&&current===version){setProfile(null);setReady(true);setMessage(e instanceof Error?e.message:'Acesso não autorizado.');}}
       };
       subscription=client.auth.onAuthStateChange(event=>{
+        version++;clearTimeout(timer);
         if(event==='SIGNED_OUT'){setProfile(null);setPassword('');setInvitation(false);}
         else {clearTimeout(timer);timer=setTimeout(()=>void refresh(),0);}
       }).data.subscription;
@@ -37,7 +39,7 @@ export default function CorporateModule() {
     }catch(e){setProfile(null);setMessage(e instanceof Error?e.message:'Não foi possível entrar.');}
     finally{setPassword('');setBusy(false);}
   }
-  if(profile&&!invitation)return <CorporateWorkspace key={profile.id} profile={profile} signOut={()=>void signOut()}/>;
+  if(profile&&!invitation)return <CorporateWorkspace key={`${profile.id}:${profile.role}:${profile.status}`} profile={profile} signOut={()=>void signOut()}/>;
   return <div className="corp"><main className="corp-login"><p>FASE 2 · MÓDULO 1A</p><h1>Área Corporativa</h1>
     <p>Use o acesso corporativo cadastrado pela administração.</p>{message&&<p className="corp-note" role="alert">{message}</p>}
     <form onSubmit={submit}><fieldset disabled={busy||!ready}><legend>{invitation?'Definir senha de acesso':'Entrar com e-mail e senha'}</legend>
