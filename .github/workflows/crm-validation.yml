@@ -37,6 +37,8 @@ jobs:
         run: |
           git diff --exit-code eb7a7ac78836439c4377b90e28346b0ead4ae2fa HEAD -- src/lib/queue/coreDistribution.ts src/lib/queue/shiftSchedule.ts src/lib/queue/pauseAndPartners.ts src/lib/reception/intake.ts src/lib/reception/fallbackOrchestrator.ts
           git diff --exit-code --diff-filter=DMRT eb7a7ac78836439c4377b90e28346b0ead4ae2fa HEAD -- 'src/**/*.test.ts' 'src/**/*.test.tsx' supabase/tests supabase/migrations
+      - name: Preservar os 402 testes e migrações anteriores ao Módulo 1A
+        run: git diff --exit-code --diff-filter=DMRT b6a53689b1c723ce58a6e8d627ee45e633410f58 HEAD -- 'src/**/*.test.ts' 'src/**/*.test.tsx' supabase/tests supabase/migrations
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -45,6 +47,11 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verificar tipos da Edge Function corporativa
+        run: deno check supabase/functions/corporate-access/index.ts
       - name: Preparar Chromium para verificar a rolagem real
         run: |
           python -m venv "$RUNNER_TEMP/crm-browser"
@@ -65,6 +72,16 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:4317
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:4318
           "$RUNNER_TEMP/crm-browser/bin/python" scripts/check_test_time_bar.py http://127.0.0.1:4317 http://127.0.0.1:4318
+      - name: Validar telas corporativas em desktop e celular
+        env:
+          VITE_SUPABASE_URL: 'https://corporate.example'
+          VITE_SUPABASE_ANON_KEY: 'nonsecret-browser-fixture'
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4319 > "$RUNNER_TEMP/crm-corporate.log" 2>&1 &
+          corporate_pid=$!
+          trap 'kill "$corporate_pid" || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:4319
+          "$RUNNER_TEMP/crm-browser/bin/python" scripts/check_corporate_ui.py http://127.0.0.1:4319
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -106,8 +123,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE anon;
           CREATE ROLE authenticated;
+          CREATE ROLE service_role;
           CREATE SCHEMA auth;
-          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          CREATE TABLE auth.users (id uuid PRIMARY KEY, email text UNIQUE, email_confirmed_at timestamptz);
           CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
             AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
           ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO anon, authenticated;
@@ -115,6 +133,8 @@ jobs:
           for migration in supabase/migrations/*.sql; do
             # Use the applied copies of the migration drafts duplicated by Bolt.
             case "$migration" in
+              # Bolt exported this already-applied history a second time on Nov 21.
+              */2026112119*.sql) continue ;;
               */20261113000000_*|*/20261113180000_*|*/20261113230000_*|*/20261115150000_*|*/20261115180000_*|*/20261116230000_*|*/20261118013000_*) continue ;;
             esac
             psql -v ON_ERROR_STOP=1 -f "$migration"
@@ -127,3 +147,4 @@ jobs:
           psql -f supabase/tests/direct_closing_and_test_reset.sql
           psql -f supabase/tests/reception_choices.sql
           psql -f supabase/tests/plantao_final_operations.sql
+          psql -f supabase/tests/corporate_module_1a.sql

@@ -1,0 +1,31 @@
+.corp { min-height:100vh; background:#FFFFFF; color:#172033; font-family:inherit; }
+.corp * { box-sizing:border-box; }
+.corp-header { background:#0055FF; color:#FFFFFF; padding:1.5rem max(1.5rem,calc((100vw - 1200px)/2)); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; }
+.corp h1 { font-size:1.65rem; font-weight:700; }
+.corp h2 { color:#003399; font-size:1.4rem; font-weight:700; margin-bottom:.5rem; }
+.corp p { margin:.5rem 0 1rem; }
+.corp a { text-decoration:underline; font-weight:600; }
+.corp-main { max-width:1200px; padding:1.5rem; margin:auto; }
+.corp nav { display:flex; flex-wrap:wrap; gap:.5rem; padding-bottom:1.5rem; }
+.corp button { min-height:44px; background:#0055FF; color:#FFFFFF; border:2px solid #003399; border-radius:6px; padding:.6rem 1rem; font-weight:600; cursor:pointer; }
+.corp button:disabled { opacity:.55; cursor:not-allowed; }
+.corp nav button[aria-pressed='true'] { background:#FFCC00; color:#000000; border-color:#B38F00; }
+.corp .corp-secondary { background:#FFFFFF; color:#003399; }
+.corp :is(button,input,select,a):focus-visible { outline:3px solid #0055FF; outline-offset:3px; box-shadow:0 0 0 6px #FFFFFF; }
+.corp fieldset { border:1px solid #667085; border-radius:8px; padding:1.25rem; margin:1rem 0; }
+.corp legend { font-weight:700; padding:0 .5rem; }
+.corp-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.corp-field { display:flex; flex-direction:column; gap:.4rem; font-weight:600; margin-bottom:.8rem; }
+.corp :is(input,select) { width:100%; min-height:44px; padding:.65rem; border:1px solid #667085; border-radius:4px; background:#FFFFFF; color:#172033; font-weight:400; }
+.corp :is(input,select):disabled { background:#F2F4F7; color:#344054; }
+.corp-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
+.corp-note { background:#FFCC00; color:#000000; border-left:4px solid #B38F00; padding:1rem; }
+.corp-sensitive { border:2px solid #009933; padding:1rem; margin-top:1rem; border-radius:6px; }
+.corp-table { overflow-x:auto; margin:1rem 0; }
+.corp table { border-collapse:collapse; width:100%; text-align:left; }
+.corp caption { text-align:left; font-weight:600; padding:.75rem 0; }
+.corp th { background:#0055FF; color:#FFFFFF; }
+.corp :is(td,th) { border:1px solid #667085; padding:.75rem; overflow-wrap:anywhere; vertical-align:top; }
+.corp td button { margin:.25rem; }
+.corp-login { max-width:520px; margin:0 auto; padding:3rem 1.5rem; }
+@media(max-width:640px) { .corp-grid { grid-template-columns:1fr; } .corp-main {padding:1rem;} .corp h1 {font-size:1.4rem;} }

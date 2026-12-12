@@ -1,0 +1,4 @@
+[functions.corporate-access]
+# The handler validates the session through Supabase Auth getUser on every request.
+# This also supports projects using asymmetric JWT signing keys.
+verify_jwt = false
