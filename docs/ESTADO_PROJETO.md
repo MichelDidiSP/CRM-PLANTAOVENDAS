@@ -1,7 +1,7 @@
 # Estado Atual do Projeto — CRM-PLANTAOVENDAS
 
 - **Última entrega funcional de referência:** PR #18 (Commit `738f356`) — 402 testes aprovados na entrega.
-- **Base documental integrada na `main`:** PR #21 (Commit `96e20b0`) — Fluxogramas Oficiais do Plantão consolidados.
+- **Base documental integrada na `main`:** PR #22 (Commit `b6a5368`) — Fluxogramas Oficiais do Plantão e da Fase 2 consolidados.
 - **Banco de Dados (Supabase / Bolt):** Migração `20261121140000_plantao_final_operations.sql` já aplicada (204k tokens restantes na conta ativa do Bolt.new).
 - **Motores Congelados (Intactos):** `coreDistribution.ts`, `shiftSchedule.ts`, `pauseAndPartners.ts`, `intake.ts`, `fallbackOrchestrator.ts`.
 - **Recursos Entregues no Módulo de Plantão:**
@@ -12,9 +12,12 @@
 - **Fluxogramas Oficiais Salvos:**
   - [`docs/FLUXOGRAMAS_PLANTAO.md`](FLUXOGRAMAS_PLANTAO.md): Fluxos 1, 2A, 2B, 2C, 3 e 4 do Módulo Plantão.
   - [`docs/FLUXOGRAMAS_FASE2.md`](FLUXOGRAMAS_FASE2.md): Fluxos 1A, 1B, 1C e 1D da Fase 2 — Incorporadora/Perfis/Auditoria, Empreendimento/SPE/Matrículas/SQLs, Dossiê/Malha Física e Vendas/Correspondente Caixa.
-  - Os documentos Mermaid são a referência salva para a próxima etapa. A especificação documental não representa implementação dos novos módulos.
-- **Próxima Etapa — Codificação da Fase 2, Módulo 1A:**
-  1. Implementar o cadastro da Incorporadora Titular e os perfis corporativos: Admin Sistema, Diretor Vendas, Gestor Incorporadora, Gerente Produto e Coordenador Plantão.
-  2. Implementar a regra de acesso a dados pessoais: Gestor com dados mascarados; Diretor/Admin com senha e motivo para desmascarar.
-  3. Implementar auditoria imutável APPEND-ONLY. A gestão rápida de recepcionistas permanece no Módulo Plantão.
+  - Os documentos Mermaid são a referência salva para a próxima etapa. A implementação atual cobre o Módulo 1A; os Fluxos 1B, 1C e 1D permanecem especificações para etapas futuras.
+- **Fase 2 — Módulo 1A implementado para revisão:**
+  - Área `/corporativo`: Incorporadora Titular, cinco perfis corporativos, consulta protegida e auditoria imutável.
+  - Migração incremental `20261212120000_corporate_module_1a.sql` em `crm_private`, RBAC nas RPCs e confirmação de senha na Edge Function `corporate-access`.
+  - Implantação pendente: aplicar a migração, publicar a Edge Function e criar o primeiro administrador, conforme [`docs/MODULO_1A.md`](MODULO_1A.md).
+  - Máscara e autorização aplicadas às novas APIs corporativas; os acessos anônimos legados do Plantão continuam preservados e exigem futura autenticação antes de proteção integral dos dados pessoais.
+  - Os 402 testes anteriores e os cinco motores permanecem intactos. O Módulo 1A adiciona testes próprios de interface, segurança e PostgreSQL.
+- **Próxima Etapa:** homologar o Módulo 1A após a implantação e aprovação da PR; depois iniciar o Módulo 1B.
 - **Sequência Planejada da Fase 2:** após o Módulo 1A, implementar 1B (Empreendimento e SPE), 1C (Dossiê e Malha Física) e 1D (Vendas, Reservas, Pastas MCMV e Correspondente Bancário), além da Fila Semanal de Mérito (Sexta 19h) prevista para esta fase.
